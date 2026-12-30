@@ -87,7 +87,7 @@ section h2{font-size:clamp(30px,4.5vw,44px);font-weight:800}
 </style>
 <section id="features"><div class="wrap">
   <h2>See what every tweak does before you use it.</h2>
-  <p class="sub">43 tweaks, each tagged Safe, Deep or Expert, with a plain-English explanation of what it does and any trade-off.</p>
+  <p class="sub">41 tweaks, each tagged Safe, Deep or Expert, with a plain-English explanation, any trade-off, and how strong the evidence for it is.</p>
   <div class="feat" id="featGrid"></div>
 </div></section>
 
@@ -96,11 +96,11 @@ section h2{font-size:clamp(30px,4.5vw,44px);font-weight:800}
 </style>
 <section id="results"><div class="wrap">
   <h2>Measure it on your own PC.</h2>
-  <p class="sub">Results depend on your hardware, so PTweaks includes a 60-second benchmark that compares your average FPS and 1% lows.</p>
+  <p class="sub">Results depend on your hardware, so PTweaks includes a 60-second benchmark. It compares average FPS, 1% lows and 0.1% lows, and only calls it a gain when repeated runs agree.</p>
   <div class="steps">
-    <div><h3>Measure before</h3><p>Start Fortnite, go to a spot you can return to, and run the benchmark.</p></div>
+    <div><h3>Measure before</h3><p>Start Fortnite, go to a spot you can return to, and run the benchmark three times.</p></div>
     <div><h3>Apply and restart</h3><p>Close Fortnite, press Competitive mode, then restart your PC.</p></div>
-    <div><h3>Measure after</h3><p>Run it again in the same spot and compare the two results.</p></div>
+    <div><h3>Measure after</h3><p>Run it three more times in the same spot. PTweaks tells you if the difference is real.</p></div>
   </div>
   <p class="note">The benchmark uses PresentMon, a free open-source tool. PTweaks helps you download it the first time.</p>
 </div></section>
@@ -134,7 +134,7 @@ section h2{font-size:clamp(30px,4.5vw,44px);font-weight:800}
   <div class="safe">
     <div><i>✓</i><p>Saves your original settings before changing anything, and restores them exactly.</p></div>
     <div><i>✓</i><p>Never touches Fortnite's game files or memory. Only Windows and Fortnite's own settings file.</p></div>
-    <div><i>✓</i><p>Never turns off Windows Update or your antivirus. Two optional Expert tweaks do lower protection, and say so on their cards.</p></div>
+    <div><i>✓</i><p>Never turns off Windows Update, your antivirus or any other Windows protection.</p></div>
     <div><i>✓</i><p>Never changes your BIOS. The BIOS page only suggests settings, and Competitive mode works without them.</p></div>
     <div><i>✓</i><p>Expert tweaks are opt-in, never automatic, and each one explains its trade-off.</p></div>
     <div><i>✓</i><p>Keeps a log of every change, so support can help fast.</p></div>
@@ -157,11 +157,12 @@ section h2{font-size:clamp(30px,4.5vw,44px);font-weight:800}
     <div class="plan">
       <h3>Free</h3><div class="amt">$0</div><div style="color:var(--mut)">Forever</div>
       <ul><li>All Safe tweaks</li><li>Display, Graphics and BIOS guides</li><li>Startup apps and Debloat</li><li>FPS benchmark</li></ul>
-      <a class="btn" href="https://discord.gg/jwVQeTmCFP" target="_blank" rel="noopener" style="width:100%;justify-content:center">Get it on Discord</a>
+      <a class="btn" href="https://github.com/ptweaks/ptweaks.github.io/releases/download/v0.4.0/PTweaks-Setup-0.4.0.exe" style="width:100%;justify-content:center">Download PTweaks 0.4.0</a>
+      <p style="margin:12px 0 0;color:var(--mut);font-size:13px;text-align:center">43 MB, for 64-bit Windows 10 and 11</p>
     </div>
     <div class="plan pro">
       <h3>Pro</h3><div class="amt"><span class="grad">$25</span></div><div style="color:var(--mut)">AUD, one-time payment</div>
-      <ul><li>Everything in Free</li><li>All Deep tweaks: full Competitive mode</li><li>Expert tweaks</li><li>Use it on 2 PCs</li><li>Free updates</li></ul>
+      <ul><li>Everything in Free</li><li>All Deep tweaks: full Competitive mode</li><li>Expert tweaks</li><li>Extreme page: background app boost, CPU limit fix and experiments</li><li>Use it on 2 PCs</li><li>Free updates</li></ul>
       <a class="btn p" href="https://buy.polar.sh/polar_cl_psd5ITfo0zf4OoroDGdTyarVF35hsrq38NP3x3s3tNu" target="_blank" rel="noopener" style="width:100%;justify-content:center">Buy PTweaks Pro</a>
     </div>
   </div>
@@ -204,7 +205,8 @@ const feats=[
  ["Display","Monitor check","Detects your monitor and catches 144 Hz screens stuck at 60 Hz, with a one-click fix."],
  ["Graphics","NVIDIA, AMD and Intel guide","The exact driver settings to pick for your card, plus Reflex and Fortnite settings."],
  ["Clean","Startup apps & Debloat","Turn off apps that launch with Windows and remove preinstalled bloat. Startup apps switch back on any time, and most removed apps can be reinstalled from the Microsoft Store."],
- ["Measure","FPS benchmark","A 60-second test you run before and after, showing average FPS and 1% lows."],
+ ["Measure","FPS benchmark","A 60-second test you run before and after, showing average FPS, 1% lows and 0.1% lows."],
+ ["Extreme","Background app boost","Pick the apps you don't need in a match. PTweaks makes them give way while Fortnite runs, then puts them back. Part of Pro."],
  ["Setup","Full setup in one click","Restore point, Competitive mode, bloatware removal and startup cleanup, all in one go. Ideal after a fresh Windows install."],
  ["Score","PC Score","A 0-100 score for how tuned your PC is, with the biggest fixes left and a button that takes you to each one."],
  ["Yours","Themes & shareable setups","Pick from 9 colour themes, and share your setup with friends as a small file they can review before applying."]
@@ -215,9 +217,9 @@ const reveal=()=>cards.forEach((c,i)=>setTimeout(()=>c.classList.add('in'),i*70)
 try{const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){reveal();io.disconnect()}},{threshold:.15});io.observe(document.getElementById('featGrid'))}catch(e){reveal()}
 
 const faq=[
- ["Will this get me banned?","PTweaks only changes Windows settings and Fortnite's own settings file, the same file the in-game menu saves to. It never touches game files or memory. Epic doesn't endorse PTweaks, and no one outside Epic can promise how its anti-cheat will behave. One optional Expert tweak turns off Memory Integrity, which some anti-cheats need on, so leave that alone if you're unsure."],
+ ["Will this get me banned?","PTweaks only changes Windows settings and Fortnite's own settings file, the same file the in-game menu saves to. It never touches game files or memory. Epic doesn't endorse PTweaks, and no one outside Epic can promise how its anti-cheat will behave. PTweaks never turns off Secure Boot, TPM or Memory Integrity. The Extreme page explains how to test Memory Integrity yourself, along with the risks. It's optional, so skip it if you're unsure."],
  ["How much FPS will I gain?","It depends on your PC, and some PCs may see little change. Try the free version and use the benchmark to measure your own before and after."],
- ["Can I undo everything?","Every setting, yes. Daily mode puts back everything the tweaks changed. Two things are separate: temporary files you choose to clean are deleted for good, and apps you remove with Debloat have to be reinstalled, mostly from the Microsoft Store. You can also create a Windows restore point from the app."],
+ ["Can I undo everything?","Every setting, yes. Daily mode puts back everything the tweaks changed. If you've changed one of those settings yourself since, your newer choice is kept. Two things are separate: temporary files you choose to clean are deleted for good, and apps you remove with Debloat have to be reinstalled, mostly from the Microsoft Store. You can also create a Windows restore point from the app."],
  ["Does it work on laptops?","Yes. Some tweaks don't apply to every laptop, and PTweaks tells you which and why."],
  ["What do I need?","64-bit Windows 10 or 11 and administrator access."],
  ["How do I get Pro after I pay?","Polar, our payment provider, gives you a licence key on your purchase page. Paste it into the licence card on the PTweaks Dashboard. It works on 2 PCs, and you can remove an old PC from your purchase page."],
