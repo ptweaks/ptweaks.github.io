@@ -25,8 +25,9 @@
   const d=document.documentElement;d.classList.add('js');
   let pick=null;try{pick=localStorage.getItem('motion')}catch(e){}
   if(pick?pick==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)d.classList.add('still');
+  if(!pick&&d.classList.contains('still'))d.classList.add('gentle');
   /* If the big script at the bottom didn't finish, go back to the plain page, so nothing stays hidden */
-  addEventListener('DOMContentLoaded',()=>{if(d.dataset.ready)return;d.classList.remove('js');d.classList.add('still');document.getElementById('app')?.classList.remove('pin')});
+  addEventListener('DOMContentLoaded',()=>{if(d.dataset.ready)return;d.classList.remove('js','gl');d.classList.add('still');document.getElementById('app')?.classList.remove('pin')});
 }
 </script>
 <style>
@@ -116,12 +117,26 @@ html:not(.js) .bar{position:static}
 @media(max-width:460px){.bar .get{display:none}}
 @keyframes drop{from{opacity:0;transform:translateY(-12px)}}
 
-/* First screen: the storm */
+/* First screen: the current */
 .hero{position:relative;overflow:clip;padding:clamp(128px,17vh,176px) 0 clamp(60px,9vw,120px);background:radial-gradient(90% 60% at 50% 0,#040a18,transparent)}
-.sky,.arc{position:absolute;left:0;top:0;width:100%;pointer-events:none}
-.sky{-webkit-mask:linear-gradient(#000 45%,transparent);mask:linear-gradient(#000 45%,transparent)}
-.arc{-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent)}
-.hero .sky,.hero .arc{height:min(100%,1080px)}
+.field{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}
+.hero .field{height:min(100%,1080px)}
+.rimfx{position:absolute;left:-48px;top:-48px;width:calc(100% + 96px);height:calc(100% + 96px);pointer-events:none;z-index:1}
+/* Until the logo has been drawn, the words wait. Without WebGL there's nothing to wait for. */
+.gl:not(.still) .hero:not(.lit) .rv{opacity:0;transform:translateY(30px)}
+.hero .say .w{overflow:visible}
+.hero .say .w>span{transform:none}
+/* A dark patch behind the words, so they stay easy to read over the lights */
+.hero .wrap,.end .wrap{isolation:isolate}
+.hero .wrap::before,.end .wrap::before{content:"";position:absolute;z-index:-1;inset:-6% 8%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.78),rgba(0,0,0,.5) 60%,transparent)}
+@media(max-width:760px){.field{opacity:.6}}@media(max-width:1100px){.hero .wrap::before,.end .wrap::before{inset:-4% -4%;background:linear-gradient(transparent,rgba(0,0,0,.62) 18%,rgba(0,0,0,.62) 86%,transparent)}.end .wrap::before{top:clamp(150px,24vh,240px)}.hero .by,.hero .quiet{color:var(--soft)}}
+.js .hero h1{text-shadow:none}
+.hero .l{display:inline-block}
+.js:not(.still) .hero .l{opacity:0}
+.js:not(.still) .hero .in .l{animation:snap .85s calc(var(--n)*16ms) cubic-bezier(.2,1.1,.3,1) both}
+@keyframes snap{0%{opacity:0;transform:translate(var(--fx),var(--fy)) rotate(var(--fr)) scale(1.9);color:#5cc8ff}45%{opacity:1}70%{color:#a9e2ff;text-shadow:0 0 30px rgba(60,150,255,.9)}100%{opacity:1;transform:none}}
+#spot{display:none;height:clamp(150px,24vh,240px);margin:0 auto clamp(18px,3vw,36px)}
+.gl #spot{display:block}
 .hero .wrap{position:relative;text-align:center}
 .hero h1{font-size:clamp(40px,6.7vw,96px);font-weight:800;line-height:1.02;letter-spacing:-.04em;text-shadow:0 0 44px rgba(92,170,255,calc(var(--f,0)*.75)),0 2px 30px rgba(0,0,0,.6)}
 .lead{font-size:clamp(17px,1.5vw,20px);color:var(--soft);max-width:35em;margin:26px auto 32px;text-shadow:0 0 18px #000,0 0 6px #000}
@@ -138,8 +153,6 @@ html:not(.js) .bar{position:static}
 .win .off{position:absolute;inset:0;border-radius:16px;background:#000;opacity:0}
 .js:not(.still) .hero:not(.lit) .off{opacity:.88}
 .hero .off{transition:opacity 1.5s .04s var(--ease)}
-.rim{position:absolute;inset:-1px;border-radius:17px;opacity:0;box-shadow:0 0 0 1px #bfe8ff,0 -10px 90px 6px rgba(60,140,255,.75),inset 0 50px 90px -50px rgba(140,210,255,.8)}
-.still .rim{opacity:.4}
 .ring{position:absolute;inset:-1px;border-radius:17px;padding:1px;background:linear-gradient(#2c4f86,#101722 55%);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
 .ring.beam{background:conic-gradient(from var(--a),transparent 0 62%,#1c74ff 80%,#d8f2ff 92%,transparent 96%),linear-gradient(#24406d,#101722 60%)}
 .live .ring.beam,.live.beam-host .ring.beam{animation:spin 7s linear infinite}
@@ -432,9 +445,9 @@ details p{color:var(--soft);margin:0;padding:0 44px 26px 4px}
 details::details-content{height:0;opacity:0;overflow:clip;transition:height .6s var(--ease),opacity .5s,content-visibility .6s allow-discrete}
 details[open]::details-content{height:auto;opacity:1}
 
-/* The end: the storm comes back */
+/* The end: the lights draw the logo again */
 .end{overflow:clip;padding:clamp(120px,16vw,220px) 0 clamp(96px,12vw,170px);background:radial-gradient(70% 70% at 50% 100%,#04102a,transparent)}
-.end .sky,.end .arc{height:100%;-webkit-mask:linear-gradient(transparent,#000 35%,#000 70%,transparent);mask:linear-gradient(transparent,#000 35%,#000 70%,transparent)}
+.end .field{-webkit-mask:linear-gradient(transparent,#000 25%,#000 75%,transparent);mask:linear-gradient(transparent,#000 25%,#000 75%,transparent)}
 .end .wrap{position:relative;text-align:center}
 .end h2{font-size:clamp(40px,7vw,104px);letter-spacing:-.045em;text-shadow:0 0 44px rgba(92,170,255,calc(var(--f,0)*.75))}
 .end .sub{margin:22px auto 34px}
@@ -472,19 +485,19 @@ html:not(.js) .motion{display:none}
 
 <main id="main" tabindex="-1">
 <div class="hero" id="top">
-  <canvas class="sky" aria-hidden="true"></canvas><canvas class="arc" aria-hidden="true"></canvas>
+  <canvas class="field" aria-hidden="true"></canvas>
   <div class="wrap">
     <h1 class="say">Your PC, tuned for competitive Fortnite.</h1>
     <p class="lead rv" style="--i:4">PTweaks updates your drivers and changes the Windows settings that matter for Fortnite. New to this? It shows you where to start, explains each step in plain English, and can put every setting back.</p>
     <div class="cta rv" style="--i:5"><a class="btn p" id="go" href="https://github.com/ptweaks/ptweaks.github.io/releases/download/v0.5.4/PTweaks-Setup-0.5.4.exe"><svg class="dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M6 11l6 6 6-6"/><path d="M4 21h16"/></svg>Download free</a><a class="btn" href="#pricing">Compare Free and Pro</a></div>
     <p class="by rv" style="--i:6">Version 0.5.4, 45 MB, for 64-bit Windows 10 and 11. Made by <b>pxmp</b>.</p>
-    <button class="motion quiet rv" style="--i:7"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg><span>Play the storm</span></button>
+    <button class="motion quiet rv" style="--i:7"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg><span>Play animations</span></button>
   </div>
-  <div class="rig rv" style="--i:4"><div class="win beam-host" id="win"><img class="shot" src="app.png" width="1830" height="1260" fetchpriority="high" alt="The PTweaks Dashboard in the Dark look. Start here lists four steps: make a restore point, update your drivers, turn on Competitive mode, and restart. Below it is a PC score of 83."><i class="off"></i><i class="ring beam"></i><i class="rim"></i><div class="pc a" aria-hidden="true"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" stroke="#23406f"/><path class="go" d="M23 2a21 21 0 0 1 21 21" stroke="#4da3ff"/><path class="dn" d="M23 14v16M16.500 23.500 23 30l6.500-6.500" stroke="#8fd0ff"/></svg><div><b>3 drivers can be updated</b><small>Graphics card, internet and motherboard</small></div></div><i class="pc b"></i></div></div>
+  <div class="rig rv" style="--i:4"><div class="win beam-host" id="win"><img class="shot" src="app.png" width="1830" height="1260" fetchpriority="high" alt="The PTweaks Dashboard in the Dark look. Start here lists four steps: make a restore point, update your drivers, turn on Competitive mode, and restart. Below it is a PC score of 83."><i class="off"></i><i class="ring beam"></i><canvas class="rimfx" aria-hidden="true"></canvas><div class="pc a" aria-hidden="true"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" stroke="#23406f"/><path class="go" d="M23 2a21 21 0 0 1 21 21" stroke="#4da3ff"/><path class="dn" d="M23 14v16M16.500 23.500 23 30l6.500-6.500" stroke="#8fd0ff"/></svg><div><b>3 drivers can be updated</b><small>Graphics card, internet and motherboard</small></div></div><i class="pc b"></i></div></div>
 </div>
 
 <dl class="facts wrap">
-  <div class="rv" style="--i:0"><dt>tweaks, each one explained</dt><dd data-n="41">41</dd></div>
+  <div class="rv" style="--i:0"><dt>tweaks, each one explained</dt><dd data-n="42">42</dd></div>
   <div class="rv" style="--i:1"><dt>free forever</dt><dd data-n="22">22</dd></div>
   <div class="rv" style="--i:2"><dt>click puts every setting back</dt><dd data-n="1">1</dd></div>
 </dl>
@@ -631,7 +644,7 @@ html:not(.js) .motion{display:none}
       <a class="btn wide" href="https://github.com/ptweaks/ptweaks.github.io/releases/download/v0.5.4/PTweaks-Setup-0.5.4.exe">Download PTweaks 0.5.4</a>
       <p class="small">45 MB, for 64-bit Windows 10 and 11</p>
     </div>
-    <div class="plan pro beam-host rv" style="--i:1"><i class="ring beam"></i>
+    <div class="plan pro beam-host rv" style="--i:1"><i class="ring beam"></i><canvas class="rimfx" aria-hidden="true"></canvas>
       <h3>Pro</h3><div class="amt">$25</div><div class="per">AUD, one-time payment</div>
       <ul><li><svg class="tick" aria-hidden="true"><use href="#tk"/></svg><span>Everything in Free</span></li><li><svg class="tick" aria-hidden="true"><use href="#tk"/></svg><span>Competitive mode and Full setup in one click</span></li><li><svg class="tick" aria-hidden="true"><use href="#tk"/></svg><span>20 more tweaks: Deep and Expert, with our PMAX power plan</span></li><li><svg class="tick" aria-hidden="true"><use href="#tk"/></svg><span>Full Display, Graphics and BIOS guides for your PC</span></li><li><svg class="tick" aria-hidden="true"><use href="#tk"/></svg><span>Extreme page: background app boost, CPU limit fix and experiments</span></li><li><svg class="tick" aria-hidden="true"><use href="#tk"/></svg><span>Use it on 2 PCs</span></li><li><svg class="tick" aria-hidden="true"><use href="#tk"/></svg><span>Pro role in our Discord: connect your Discord account after you pay</span></li><li><svg class="tick" aria-hidden="true"><use href="#tk"/></svg><span>Free updates</span></li></ul>
       <a class="btn p wide" href="https://buy.polar.sh/polar_cl_psd5ITfo0zf4OoroDGdTyarVF35hsrq38NP3x3s3tNu" target="_blank" rel="noopener">Buy PTweaks Pro<span class="sr"> (opens in a new tab)</span></a>
@@ -657,8 +670,9 @@ html:not(.js) .motion{display:none}
 </div></section>
 
 <section class="end" id="discord">
-  <canvas class="sky" aria-hidden="true"></canvas><canvas class="arc" aria-hidden="true"></canvas>
+  <canvas class="field" aria-hidden="true"></canvas>
   <div class="wrap">
+    <div id="spot" aria-hidden="true"></div>
     <h2 class="say">Try it on your PC.</h2>
     <p class="sub rv">The free version has 22 tweaks, and one click puts every setting back. Join the PTweaks Discord to get help, report bugs, suggest new tweaks and hear about updates first.</p>
     <div class="cta rv"><a class="btn p" href="https://github.com/ptweaks/ptweaks.github.io/releases/download/v0.5.4/PTweaks-Setup-0.5.4.exe"><svg class="dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M6 11l6 6 6-6"/><path d="M4 21h16"/></svg>Download free</a><a class="btn" href="https://discord.gg/jwVQeTmCFP" target="_blank" rel="noopener">Join the Discord<span class="sr"> (opens in a new tab)</span></a></div>
@@ -676,7 +690,7 @@ html:not(.js) .motion{display:none}
 <script>
 {
 const root=document.documentElement,$=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
-const still=()=>root.classList.contains('still'),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const still=()=>root.classList.contains('still'),gentle=()=>root.classList.contains('gentle'),runs=()=>!still()||gentle(),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const mouse=matchMedia('(hover:hover) and (pointer:fine)');
 
 /* ---------- The app tour. First, so a fault further down can never leave a page hidden ---------- */
@@ -703,27 +717,16 @@ tabs.forEach((t,i)=>{
 const layTour=()=>{tour.classList.toggle('pin',roomy.matches&&!still());show(cur)};
 layTour();roomy.addEventListener('change',layTour);
 
-/* ---------- Headings rise word by word ---------- */
+/* ---------- Headings rise word by word. The first one snaps together letter by letter ---------- */
+let letters=0;
 $$('.say').forEach(h=>{
   const words=h.textContent.trim().split(/\s+/);h.setAttribute('aria-label',words.join(' '));h.textContent='';
-  words.forEach((w,k)=>{const o=document.createElement('span'),n=document.createElement('span');o.className='w';o.style.setProperty('--k',k);n.textContent=w;o.append(n);h.append(o,' ')});
+  words.forEach((w,k)=>{const o=document.createElement('span'),n=document.createElement('span');o.className='w';o.style.setProperty('--k',k);if(h.closest('.hero'))[...w].forEach(c=>{const l=document.createElement('span'),a=Math.random()*6.283,d=50+Math.random()*130;l.className='l';l.textContent=c;l.style.cssText=`--n:${letters++};--fx:${(Math.cos(a)*d).toFixed()}px;--fy:${(Math.sin(a)*d*.7).toFixed()}px;--fr:${((Math.random()-.5)*90).toFixed()}deg`;n.append(l)});else n.textContent=w;
+    o.append(n);h.append(o,' ')});
 });
 
-/* ---------- The storm ---------- */
-const FRAG=`precision highp float;uniform vec2 r,m;uniform float t,a;uniform vec3 f;
-float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float n(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),q.x),q.y);}
-float b(vec2 p){float v=0.,w=.5;for(int i=0;i<5;i++){v+=w*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;w*=.5;}return v;}
-void main(){vec2 u=gl_FragCoord.xy/r;u.y=1.-u.y;float s=r.x/r.y;vec2 p=vec2(u.x*s,u.y)*2.3;
-float q=b(p+vec2(t*.035,-t*.014));float d=b(p*1.25+vec2(q*1.9-t*.022,q*1.3));
-d=smoothstep(.30,.92,d+(.3-u.y)*.22);
-vec3 c=d*vec3(.020,.052,.135)*(1.15-u.y);
-vec2 e=vec2((u.x-f.x)*s,max(u.y-f.y,0.));c+=d*f.z*vec3(.16,.36,.86)*exp(-dot(e,e)*6.);
-e=(u-m)*vec2(s,1.);c+=d*vec3(.03,.10,.26)*exp(-dot(e,e)*16.)*a;
-c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;gl_FragColor=vec4(max(c,0.),1.);}`;
-
+/* ---------- The current: thousands of lights that draw the logo, then stream along threads into the app ---------- */
 const seeded=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-
 /* One jagged line, split again and again */
 const jag=(x0,y0,x1,y1,rough,R)=>{
   let p=[[x0,y0],[x1,y1]],d=Math.hypot(x1-x0,y1-y0)*rough;
@@ -734,6 +737,195 @@ const jag=(x0,y0,x1,y1,rough,R)=>{
   }
   return p;
 };
+const NOISE=`float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),q.x),q.y);}
+float b(vec2 p){float v=0.,w=.5;for(int i=0;i<OCT;i++){v+=w*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;w*=.5;}return v;}`;
+const QUAD='attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+/* Soft light behind the threads. Drawn small, then stretched. Stored as a square root so dark blues stay smooth. */
+const SKY=`precision highp float;
+#define OCT 5
+varying vec2 u;uniform vec2 R,E;uniform float T,L,Z;uniform vec3 M,O;
+${NOISE}
+void main(){vec2 p=vec2(u.x,1.-u.y)*R;float s=abs(p.x-R.x*.5)/(R.x*.5);
+float y=E.y-L*pow(s,1.55);float d=(p.y-y)/(R.y*.34);vec2 q=p/620.;
+float w=b(q*1.3+vec2(T*.05,-T*.03));float f=b(q*vec2(1.5,2.3)+w*2.4+vec2(-T*.045,T*.02));
+float g=exp(-d*d*1.5)*(.22+.95*s);
+vec3 c=vec3(.012,.045,.17)*g*(.3+2.1*f);
+float r=1.-abs(2.*b(q*vec2(1.1,2.8)+w*2.9+vec2(T*.03,-T*.05))-1.);
+c+=vec3(.05,.21,.78)*pow(r,11.)*g*.5;
+c+=vec3(.02,.09,.33)*exp(-pow((p.y-E.y)/120.,2.))*exp(-s*s*3.4)*.8;
+float m=length(p-M.xy);c+=vec3(.02,.075,.24)*exp(-m*m/52000.)*M.z*(.5+f);
+float o=length(p-O.xy)/(O.z*62.);c+=vec3(.02,.09,.32)*exp(-o*o*1.1)*Z;
+gl_FragColor=vec4(sqrt(max(c,0.)),1.);}`;
+const SHOW=`precision highp float;varying vec2 u;uniform sampler2D X;uniform float T;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+void main(){vec3 c=texture2D(X,u).rgb;gl_FragColor=vec4(max(c*c+(h(gl_FragCoord.xy+fract(T))-.5)/140.,0.),1.);}`;
+/* The shape every light and thread follows: two wings of twisting ribbon that sink towards the app */
+const SHAPE=`precision highp float;uniform vec2 R,E;uniform float D,T,L,U,Sa;uniform vec3 M,S;
+vec3 rib(float k,float s,float v){float x=abs(s),ph=k*2.1;
+float y=E.y-L*pow(x,1.55)+R.y*.055*sin(s*3.2+T*.5+ph)*(.3+x)+R.y*.03*sin(s*7.-T*.7+ph*1.7)*x;
+float w=R.y*.17*(.1+.95*smoothstep(0.,.85,x))*(.75+.25*sin(T*.3+ph));
+float a=s*2.7+T*.24+ph+.8*sin(T*.2+s*2.);
+return vec3(R.x*.5+s*R.x*.6,y+v*w*cos(a),v*w*1.7*sin(a)+150.*sin(s*2.2+T*.33+ph)*x);}
+vec3 see(vec3 p){float k=900./max(900.-p.z,220.);vec2 c=vec2(R.x*.5,R.y*.42);return vec3(c+(p.xy-c)*k,k);}
+float lean(inout vec2 p){vec2 d=p-M.xy;float l=length(d)+.001,f=exp(-l*l/21000.)*M.z;d/=l;p+=d*f*44.+vec2(-d.y,d.x)*f*40.;
+vec2 e=p-S.xy;float z=length(e)+.001,q=(z-S.z)/70.,g=exp(-q*q)*Sa;p+=e/z*g*62.;return f+g*1.6;}
+vec4 put(vec2 p){return vec4(p.x/R.x*2.-1.,1.-p.y/R.y*2.,0.,1.);}`;
+const THREAD=`${SHAPE}
+attribute vec3 a;varying vec4 C;
+void main(){vec3 p=see(rib(a.x,a.y,a.z));vec2 q=p.xy;float e=lean(q);gl_Position=put(q);
+float x=abs(a.y),run=fract(x*1.6+T*.16+a.x*.37+a.z*5.31),hot=pow(run,22.);
+float o=smoothstep(.03,.2,x)*(.35+.65*smoothstep(.7,1.35,p.z));
+C=vec4(mix(vec3(.09,.32,1.),vec3(.62,.88,1.),clamp(hot+e*.7,0.,1.)),(.15+.95*hot+e*.5)*o*U);}`;
+const LINE='precision mediump float;varying vec4 C;void main(){gl_FragColor=vec4(C.rgb*C.a,1.);}';
+const LIGHT=`${SHAPE}
+attribute vec4 a,b;uniform vec3 O;uniform vec4 G;uniform float Ga,A,B,H;varying vec4 C;
+vec2 per(float u,vec2 h){float d=u*4.*(h.x+h.y);if(d<2.*h.x)return vec2(d-h.x,-h.y);d-=2.*h.x;if(d<2.*h.y)return vec2(h.x,d-h.y);d-=2.*h.y;if(d<2.*h.x)return vec2(h.x-d,h.y);return vec2(-h.x,h.y-(d-2.*h.x));}
+void main(){
+float k=floor(a.w*3.),f=fract(a.x+T*(.022+.04*a.z)),s=(a.y<.5?-1.:1.)*(1.-f)*1.04,v=(floor(fract(a.y*2.)*22.)+.5)/11.-1.,x=abs(s);
+vec3 w=see(rib(k,s,v+(b.w-.5)*.03));
+float tw=pow(.5+.5*sin(T*(1.+3.*b.w)+a.x*90.),4.),big=step(.985,fract(a.w*37.));
+float size=(1.5+2.3*a.z*a.z)*w.z*(1.+tw*.7)+big*13.*w.z,al=smoothstep(.02,.16,x)*smoothstep(1.04,.92,x)*(.3+.5*tw+.35*a.z)*(1.-big*.86)*U;
+vec3 col=mix(mix(vec3(.1,.36,1.),vec3(.5,.83,1.),a.z),vec3(.93,.98,1.),tw*.6);vec2 p=w.xy;
+float ro=.44*sin(T*.7),zz=(fract(a.w*91.)-.5)*15.*O.z;vec2 g=(b.xy-vec2(42.6,50.))*O.z;
+vec3 l=see(vec3(O.x+g.x*cos(ro)+zz*sin(ro),O.y+g.y,-g.x*sin(ro)+zz*cos(ro)));l.xy+=vec2(sin(T*2.+a.x*40.),cos(T*1.7+a.y*40.))*O.z*.32;
+float q=b.w>H?1.:smoothstep(a.z*.45,a.z*.45+.55,B),e=q*q*(3.-2.*q);
+float c=smoothstep(a.w*.45,a.w*.45+.55,A),r=1.-c*c*(3.-2.*c),an=a.x*6.283+r*2.6;
+l.xy+=vec2(cos(an),sin(an)*.75)*r*R.x*(.18+.42*a.z);
+float n=a.y*6.283;p=mix(l.xy,p,e)+vec2(cos(n),sin(n))*sin(3.1416*q)*(50.+230.*fract(a.w*7.))*step(b.w,H);
+vec3 lc=mix(vec3(.9,.96,1.),mix(vec3(.24,.8,1.),vec3(.1,.34,1.),b.y/100.),b.z);
+col=mix(mix(lc,vec3(1.),tw*.5),col,e);size=mix((1.5+1.3*a.z+tw*1.6)*clamp(O.z*.36,.8,1.4),size,e);al=mix((.42+.5*tw)*(1.-r)*(1.-r),al,e);
+float z=lean(p);al*=1.+z*1.3;size*=1.+z*.35;
+if(fract(a.x*57.)<.05){float m=Ga*Ga*(3.-2.*Ga);p=mix(p,G.xy+per(fract(a.y+T*.3),G.zw+4.+9.*a.z),m);al=mix(al,.5+.5*tw,m);col=mix(col,vec3(.72,.92,1.),m);size=mix(size,2.4+2.*a.z,m);}
+gl_Position=put(p);gl_PointSize=max(size*D,1.);C=vec4(col,al);}`;
+const DOT='precision mediump float;varying vec4 C;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(C.rgb*C.a*exp(-d*d*3.6)*(1.-smoothstep(.8,1.,d)),1.);}';
+
+/* A small helper around WebGL. Without WebGL the page simply has a plain dark background. */
+const open3d=(cv,opt)=>{
+  const gl=cv.getContext('webgl',{antialias:false,powerPreference:'low-power',...opt});if(!gl)return null;
+  const part=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s};
+  return{gl,program(v,f){
+    const p=gl.createProgram();gl.attachShader(p,part(gl.VERTEX_SHADER,v));gl.attachShader(p,part(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)){if(!gl.isContextLost())console.warn(gl.getProgramInfoLog(p));return null}
+    const at={},un={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);i--;){const n=gl.getActiveAttrib(p,i).name;at[n]=gl.getAttribLocation(p,n)}
+    for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i--;){const n=gl.getActiveUniform(p,i).name;un[n]=gl.getUniformLocation(p,n)}
+    return{at,use(set){gl.useProgram(p);for(const n in set){if(!un[n])continue;const x=set[n];typeof x==='number'?gl.uniform1f(un[n],x):gl['uniform'+x.length+'f'](un[n],...x)}}};
+  },data(list){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(list),gl.STATIC_DRAW);return b},
+  feed(prog,buf,step,parts){gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let i=0;i<4;i++)gl.disableVertexAttribArray(i);parts.forEach(([n,size,from])=>{if(!(n in prog.at))return;gl.enableVertexAttribArray(prog.at[n]);gl.vertexAttribPointer(prog.at[n],size,gl.FLOAT,false,step*4,from*4)})}};
+};
+/* Points spread evenly inside the logo: x, y and which half (0 the P, 1 the bolt) */
+const logoSpots=n=>{
+  const g=document.createElement('canvas').getContext('2d'),P=new Path2D($('#mp').getAttribute('d')),B=new Path2D($('#ml').getAttribute('d')),out=[];
+  for(let i=0;i<n*12&&out.length<n;i++){const x=Math.random()*86,y=Math.random()*100,p=g.isPointInPath(P,x,y);if(p||g.isPointInPath(B,x,y))out.push([x,y,p?0:1])}
+  while(out.length<n)out.push([42,50,1]);return out;
+};
+let quality=1;/* goes down by itself on a slower PC */
+const makeField=(host,{logo,well,share})=>{
+  const cv=$('.field',host),phone=innerWidth<760,COUNT=phone?9000:22000,THREADS=22,SEG=phone?80:130;
+  let W=0,H=0,D=1,k=null,sky,see,line,dot,quad,pts,net,fbo,tex,fw=2,fh=2,even=0,lines=0;
+  let m={x:0,y:0,tx:0,ty:0,a:0,ta:0},s={x:0,y:0,r:0,a:0},go={r:[0,0,1,1],a:0,ta:0},fade=0,clock=8+Math.random()*30,run=0,form=0,want=0,apart=0,pull=0,intro=false,spot=[0,0,1],at=[0,0],drawn=-1;
+  const build=()=>{
+    k=open3d(cv,{alpha:false});if(!k)return;const{gl}=k;
+    sky=k.program(QUAD,SKY);see=k.program(QUAD,SHOW);line=k.program(THREAD,LINE);dot=k.program(LIGHT,DOT);if(!sky||!see||!line||!dot){k=null;return}
+    quad=k.data([-1,-1,3,-1,-1,3]);
+    const L=logoSpots(COUNT),p=[];L.forEach(([x,y,b])=>p.push(Math.random(),Math.random(),Math.random(),Math.random(),x,y,b,Math.random()));pts=k.data(p);
+    const n=[];for(let r=0;r<3;r++)for(let i=0;i<THREADS;i++)for(let j=0;j<SEG;j++){const v=(i+.5)/THREADS*2-1;n.push(r,j/SEG*2.08-1.04,v,r,(j+1)/SEG*2.08-1.04,v)}lines=n.length/3;net=k.data(n);
+    tex=gl.createTexture();fbo=gl.createFramebuffer();W=0;
+  };
+  build();
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();k=null});
+  cv.addEventListener('webglcontextrestored',()=>{build();api.size()});
+  const api={
+    get ok(){return!!k},get W(){return W},get H(){return H},
+    size(){
+      if(!k)return;const{gl}=k,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;W=w;H=h;
+      D=Math.min(devicePixelRatio||1,1.5,Math.sqrt(3.2e6/(w*h)))*(quality<1?.75:1);const cw=w*D|0,ch=h*D|0;if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+      fw=Math.max(2,w/3|0);fh=Math.max(2,h/3|0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,fw,fh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      spot=logo(W,H);at=well(W,H);drawn=-1;
+    },
+    point(x,y){if(!m.ta&&m.a<.05){m.x=x;m.y=y}m.tx=x;m.ty=y;m.ta=1},leave(){m.ta=0},
+    /* A ring that spreads from where you press */
+    ring(x,y,power=1){s={x,y,r:0,a:power}},
+    toButton(r){if(r)go.r=r;go.ta=r?1:0},
+    /* First visit: draw the logo, then let it go */
+    open(){intro=true;run=0;form=0;fade=0},
+    gather(on){want=on?1:0},
+    scatter(){pull=.34},
+    frame(t,dt,rate=1){
+      if(!k||!W)return;if(t-drawn<7)return;const d=Math.min(drawn<0?16:t-drawn,60)/1000;drawn=t;clock+=d*rate;const e=1-Math.exp(-d*7);
+      m.x+=(m.tx-m.x)*e;m.y+=(m.ty-m.y)*e;m.a+=((rate<1?m.ta*.45:m.ta)-m.a)*e*.7;go.a+=(go.ta-go.a)*e*.6;
+      s.r+=d*760;s.a*=Math.exp(-d*1.9);
+      let A=1,B=1;
+      if(share<1){form=clamp(form+d*(want?.62:-.9));pull=Math.max(0,pull-d);apart+=((pull>0?.72:0)-apart)*(1-Math.exp(-d*(pull>0?9:2.2)));A=rate<1?want?1:form:form;B=apart;fade=clamp(fade+d*1.2)}
+      else if(intro){run+=d;A=clamp(run/.95);B=clamp((run-1.1)/1.5);fade=clamp((run-1.15)/1.1);if(run>2.7)intro=false}
+      else fade=clamp(fade+d*.9);
+      draw(A,B,share<1?A*(1-B)*fade:intro?A*(1-B):0);
+    },
+    /* One picture, for when animations are paused */
+    hold(){if(!k||!W)return;intro=false;fade=1;form=1;clock=17.2;m.a=s.a=go.a=0;even=0;draw(1,share<1?0:1,share<1?1:0)}
+  };
+  const draw=(A,B,Z)=>{
+    const{gl}=k,set={R:[W,H],E:at,D,T:clock,L:at[1]*.66,U:fade,M:[m.x,m.y,m.a],S:[s.x,s.y,s.r],Sa:s.a,O:spot,G:go.r,Ga:go.a,A,B,H:share,Z};
+    gl.disable(gl.BLEND);
+    if(!(even++&1)){gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,fw,fh);sky.use(set);k.feed(sky,quad,2,[['p',2,0]]);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+    gl.viewport(0,0,cv.width,cv.height);see.use({T:clock});gl.bindTexture(gl.TEXTURE_2D,tex);k.feed(see,quad,2,[['p',2,0]]);gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+    line.use(set);k.feed(line,net,3,[['a',3,0]]);gl.drawArrays(gl.LINES,0,lines);
+    dot.use(set);k.feed(dot,pts,8,[['a',4,0],['b',4,4]]);gl.drawArrays(gl.POINTS,0,COUNT*quality|0);
+  };
+  return api;
+};
+
+/* ---------- Electricity that crawls around an edge ---------- */
+const RIM=`precision highp float;
+#define OCT 4
+uniform vec2 R,Q;uniform float T,D,K,C;
+${NOISE}
+void main(){vec2 p=(gl_FragCoord.xy-R*.5)/D;p.y=-p.y;vec2 w=abs(p)-Q+C;float e=length(max(w,0.))+min(max(w.x,w.y),0.)-C;
+if(abs(e)>46.){gl_FragColor=vec4(0.);return;}
+float a=atan(p.y/Q.y,p.x/Q.x),r=pow(.5+.5*cos(a-T*.8),5.)+.8*pow(.5+.5*cos(a+2.5-T*.8),9.)+.55*pow(.5+.5*cos(a+4.3+T*.5),12.);
+vec3 c=vec3(0.);
+for(int i=0;i<3;i++){float j=float(i);float g=b(p*(.013+.007*j)+vec2(T*(.55+.2*j),-T*.4)+j*19.)-.47,z=n(p*.085+vec2(-T*2.4,T*1.9)+j*7.)-.5;
+float o=e+g*(20.+22.*j)*(.25+r)+z*6.*(.3+r);c+=mix(vec3(.07,.27,1.),vec3(.55,.86,1.),.55-.25*j+.2*r)*(1.25/(abs(o)+1.25))*(.16+r*(1.-.24*j));}
+c*=K*(1.-smoothstep(22.,46.,abs(e)));c+=vec3(.8,.93,1.)*pow(min(c.b,1.3),5.)*.35;
+gl_FragColor=vec4(c,clamp(max(c.b,c.g)*.7,0.,1.));}`;
+const makeRim=(cv,round)=>{
+  const PAD=48;let k=null,p,q,W=0,H=0,D=1,clock=Math.random()*20,gain=0,to=0,last=0;
+  const build=()=>{k=open3d(cv,{alpha:true,premultipliedAlpha:true});if(!k)return;p=k.program(QUAD,RIM);if(!p){k=null;return}q=k.data([-1,-1,3,-1,-1,3])};
+  build();cv.addEventListener('webglcontextlost',e=>{e.preventDefault();k=null});cv.addEventListener('webglcontextrestored',()=>{build();api.size()});
+  const draw=()=>{const{gl}=k;gl.viewport(0,0,cv.width,cv.height);p.use({R:[cv.width,cv.height],Q:[W/2-PAD,H/2-PAD],T:clock,D,K:gain,C:round});k.feed(p,q,2,[['p',2,0]]);gl.drawArrays(gl.TRIANGLES,0,3)};
+  const api={
+    size(){if(!k)return;W=cv.offsetWidth;H=cv.offsetHeight;if(!W)return;D=.8*(quality<1?.7:1);const w=W*D|0,h=H*D|0;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}},
+    power(v,now){to=v;if(now!==undefined)gain=now},
+    frame(t,dt,rate=1){if(!k||!W||t-last<14)return;const d=Math.min(t-last,60)/1000;last=t;clock+=d*rate;gain+=(to-gain)*(1-Math.exp(-d*1.8));draw()},
+    hold(){if(!k||!W)return;gain=to=.9;clock=6;draw()}
+  };
+  return api;
+};
+
+const hero=$('.hero'),win=$('#win'),end=$('.end'),rig=$('.rig'),pro=$('.plan.pro');
+/* The threads sink towards the top edge of the app window */
+const S1=makeField(hero,{share:1.1,well:(W,H)=>[W/2,Math.min(rig.offsetTop+44,H*.94)],logo:(W,H)=>[W/2,Math.min(rig.offsetTop*.5+30,innerHeight*.5),clamp(Math.min(W*.6,innerHeight*.42)/100,1.8,4)]});
+const spotAt=$('#spot'),S2=makeField(end,{share:.6,well:(W,H)=>[W/2,H*.8],logo:()=>[end.clientWidth/2,spotAt.offsetTop+spotAt.offsetParent.offsetTop+spotAt.offsetHeight/2,Math.max(1.5,spotAt.offsetHeight*.84/100)]});
+if(S1.ok&&S2.ok)root.classList.add('gl');
+const R1=makeRim($('.rimfx',win),17),R2=makeRim($('.rimfx',pro),26);
+const holdStill=()=>{S1.hold();S2.hold();R1.hold();R2.hold()};
+
+/* Press the background and a ring spreads through the lights */
+let lastCall=0;const call=(S,host,then)=>e=>{
+  if(still()||e.target.closest('a,button,img')||performance.now()-lastCall<500)return;lastCall=performance.now();
+  const r=host.getBoundingClientRect();S.ring(e.clientX-r.left,e.clientY-r.top);if(then)then();
+};
+hero.addEventListener('click',call(S1,hero));end.addEventListener('click',call(S2,end,()=>S2.scatter()));
+[[S1,hero],[S2,end]].forEach(([S,h])=>{h.addEventListener('pointermove',e=>{if(mouse.matches){const r=h.getBoundingClientRect();S.point(e.clientX-r.left,e.clientY-r.top)}},{passive:true});h.addEventListener('pointerleave',()=>S.leave())});
+/* Pointing at a download button draws lights around it */
+[[S1,hero,$('#go')],[S2,end,$('.end .btn.p')]].forEach(([S,h,b])=>{
+  b.addEventListener('pointerenter',()=>{if(still()||!mouse.matches)return;const a=h.getBoundingClientRect(),r=b.getBoundingClientRect();S.toButton([r.left-a.left+r.width/2,r.top-a.top+r.height/2,r.width/2,r.height/2])});
+  b.addEventListener('pointerleave',()=>S.toButton(null));
+});
+
 /* A bolt with forks. s says how far along the strike each fork begins. */
 const grow=(x0,y0,x1,y1,R)=>{
   const out=[],add=(p,w,s,depth)=>{
@@ -755,81 +947,6 @@ const paintBolt=(g,b,k,I)=>b.lines.forEach(o=>{
   const P=k>=1?(o.full||(o.full=trace(o,1))):trace(o,q),A=(o.w<1?Math.pow(I,1.5)*(.35+o.w*.8):I)*b.power;
   PASS.forEach(([w,c,a])=>{g.lineWidth=Math.max(.5,w*(o.w<1?o.w:1));g.strokeStyle=`rgba(${c},${a*A})`;g.stroke(P)});
 });
-
-const makeStorm=(host,glowEl,rim)=>{
-  const sky=$('.sky',host),cv=$('.arc',host),g=cv.getContext('2d');
-  let W=0,H=0,D=1,bolts=[],sparks=[],rain=[],fog=null,f={x:.5,y:.4,z:0},m={x:.5,y:.3,tx:.5,ty:.3,a:0,ta:0},lastFog=0,lastF=-1;
-  const gl=sky.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power'});
-  if(gl){
-    const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s},pr=gl.createProgram();
-    gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(pr);
-    if(gl.getProgramParameter(pr,gl.LINK_STATUS)){
-      gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-      const l=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
-      const U=k=>gl.getUniformLocation(pr,k),u={r:U('r'),m:U('m'),t:U('t'),a:U('a'),f:U('f')};
-      fog=t=>{gl.uniform2f(u.r,sky.width,sky.height);gl.uniform2f(u.m,m.x,m.y);gl.uniform1f(u.a,m.a);gl.uniform1f(u.t,t);gl.uniform3f(u.f,f.x,f.y,f.z);gl.drawArrays(gl.TRIANGLES,0,3)};
-    }
-  }
-  if(!fog)sky.style.display='none';
-  const size=()=>{
-    W=cv.clientWidth;H=cv.clientHeight;D=Math.min(devicePixelRatio||1,1.5);if(!W)return;
-    cv.width=W*D;cv.height=H*D;sky.width=Math.max(2,W*.5|0);sky.height=Math.max(2,H*.5|0);if(gl)gl.viewport(0,0,sky.width,sky.height);
-    rain=Array.from({length:Math.round(W/16)},()=>({x:Math.random()*W,y:Math.random()*H,v:900+Math.random()*700,l:10+Math.random()*22}));
-  };
-  const paint=(b,k,I)=>paintBolt(g,b,k,I);
-  const api={
-    size,get W(){return W},get H(){return H},
-    point(x,y){m.tx=x/W;m.ty=y/H;m.ta=1},leave(){m.ta=0},
-    strike(x,y,{power=1,land=true,soft=false}={}){
-      if(!W)return;const x0=x+(Math.random()-.5)*W*.34;
-      bolts.push({lines:grow(x0,-30,x,y,Math.random),t:0,x,y,power,land,soft,hit:false});if(bolts.length>3)bolts.shift();
-    },
-    frame(t,dt){
-      if(!W)return;const s=dt/1000,k=1-Math.exp(-s*6);
-      m.x+=(m.tx-m.x)*k;m.y+=(m.ty-m.y)*k;m.a+=(m.ta-m.a)*k*.6;
-      g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);
-      g.lineWidth=1;g.strokeStyle='rgba(150,195,255,.13)';g.beginPath();
-      rain.forEach(d=>{d.y+=d.v*s;d.x-=d.v*s*.16;if(d.y>H+30){d.y=-30;d.x=Math.random()*W*1.15}g.moveTo(d.x,d.y);g.lineTo(d.x+d.l*.16,d.y-d.l)});g.stroke();
-      g.globalCompositeOperation='lighter';g.lineCap=g.lineJoin='round';
-      let top=0;
-      bolts=bolts.filter(b=>{
-        b.t+=s;const G=.12,up=clamp(b.t/G);let I=up<1?.5+.3*up:Math.exp(-(b.t-G)/.24);
-        if(up===1&&!b.soft)I+=.32*Math.exp(-Math.pow((b.t-.36)/.08,2));
-        if(up===1&&!b.hit){b.hit=true;if(b.land){for(let i=0;i<30;i++){const a=-Math.PI*Math.random(),v=90+Math.random()*420;sparks.push({x:b.x,y:b.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.35+Math.random()*.75,t:0})}if(api.onhit)api.onhit()}}
-        paint(b,up,Math.min(1,I));const L=(up<1?.25*up:Math.min(1,I))*b.power;if(L>top){top=L;f.x=b.x/W;f.y=b.y/H}
-        return b.t<1.7;
-      });
-      sparks=sparks.filter(p=>{p.t+=s;p.vy+=900*s;p.x+=p.vx*s;p.y+=p.vy*s;const q=1-p.t/p.l;if(q<=0)return false;g.lineWidth=1.6;g.strokeStyle=`rgba(170,222,255,${q})`;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.018,p.y-p.vy*.018);g.stroke();return true});
-      g.globalCompositeOperation='source-over';
-      f.z=top;const F=Math.round(top*50)/50;
-      if(F!==lastF){lastF=F;glowEl.style.setProperty('--f',F);if(rim)rim.style.opacity=F}
-      if(fog&&t-lastFog>15){lastFog=t;fog(t/1000%2000)}
-    },
-    /* One calm frame for people with animations off */
-    hold(list,seed){
-      if(!W)return;const R=seeded(seed);bolts=[];sparks=[];g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);g.globalCompositeOperation='lighter';g.lineCap=g.lineJoin='round';
-      list.forEach(([a,b,c,e,p])=>paint({lines:grow(a*W,-20,c*W,e,R),power:p},1,1));g.globalCompositeOperation='source-over';
-      f={x:list[0][2],y:list[0][3]/H,z:.62};m.a=0;if(fog)fog(41);glowEl.style.setProperty('--f',.25);if(rim)rim.style.opacity='';lastF=-1;
-    }
-  };
-  return api;
-};
-const hero=$('.hero'),win=$('#win'),rim=$('.rim'),end=$('.end');
-const S1=makeStorm(hero,$('h1'),rim),S2=makeStorm(end,$('.end h2'));
-S1.onhit=()=>hero.classList.add('lit');
-const edge=()=>{const a=hero.getBoundingClientRect(),b=win.getBoundingClientRect();return{l:b.left-a.left,w:b.width,y:b.top-a.top}};
-const toWindow=()=>{const e=edge(),side=Math.random()<.5?.04+Math.random()*.2:.76+Math.random()*.2;S1.strike(e.l+e.w*side,e.y+2)};
-const holdStorms=()=>{const e=edge(),w=S1.W||1;S1.hold([[.86,0,(e.l+e.w*.86)/w,e.y+2,1],[(e.l+e.w*.17)/w,0,(e.l+e.w*.1)/w,e.y+2,.75]],innerWidth<700?11:7);S2.hold([[.2,0,.13,(S2.H||600)*.86,.8],[.8,0,.88,(S2.H||600)*.8,.8]],23)};
-
-/* Click the sky to call lightning, never faster than is safe for people sensitive to flashes */
-let lastCall=0;const call=(S,host)=>e=>{
-  if(still()||e.target.closest('a,button,img')||performance.now()-lastCall<700)return;lastCall=performance.now();
-  const r=host.getBoundingClientRect();S.strike(e.clientX-r.left,e.clientY-r.top,{soft:true});
-};
-hero.addEventListener('click',call(S1,hero));end.addEventListener('click',call(S2,end));
-[[S1,hero],[S2,end]].forEach(([S,h])=>{h.addEventListener('pointermove',e=>{if(mouse.matches){const r=h.getBoundingClientRect();S.point(e.clientX-r.left,e.clientY-r.top)}},{passive:true});h.addEventListener('pointerleave',()=>S.leave())});
-/* Pointing at the download button draws the storm to it */
-$('#go').addEventListener('pointerenter',()=>{if(still()||!mouse.matches||performance.now()-lastCall<2600)return;lastCall=performance.now();const a=hero.getBoundingClientRect(),b=$('#go').getBoundingClientRect();S1.strike(b.left-a.left+b.width*(.2+Math.random()*.6),b.top-a.top,{soft:true,power:.8})});
 
 /* ---------- Flip a switch, clear the clutter ---------- */
 const desk=$('.desk'),scene=$('.scene'),zc=$('.zap'),zg=zc.getContext('2d'),tws=$$('.tw'),tally=$('#tally'),allBtn=$('#all');
@@ -974,41 +1091,52 @@ const onScroll=()=>{
 let due=false;addEventListener('scroll',()=>{if(!due){due=true;requestAnimationFrame(()=>{due=false;onScroll()})}},{passive:true});
 
 /* ---------- One clock for everything. It stops when there's nothing to draw. ---------- */
-const vis={hero:true,end:false,try:false,marq:false},head=$('.hero .wrap'),pcs=$$('.pc');let raf=0,last=0,fresh=true,next=700;
+const vis={hero:true,end:false,try:false,marq:false,pro:false},head=$('.hero .wrap'),pcs=$$('.pc');let raf=0,last=0,fresh=true,slow=0,seen=0;
+/* If the page can't keep up, draw fewer lights. If that isn't enough, leave a picture. */
+const pace=dt=>{if(quality===0||dt>200)return;slow+=dt;if(++seen<80)return;const avg=slow/seen;slow=seen=0;if(avg>26&&quality===1){quality=.5;[S1,S2,R1,R2].forEach(x=>x.size())}else if(avg>40){quality=0;holdStill()}};
 const loop=t=>{
   raf=0;const dt=t-last;last=t;const calm=Math.min(dt,50);
   if(fresh)fresh=false;else{
+    if(quality&&(vis.hero||vis.end||vis.pro))pace(dt);
+    if(quality){
+      const rate=still()?.35:1;
+      if(vis.hero){S1.frame(t,calm,rate);R1.frame(t,calm,rate)}
+      if(vis.pro)R2.frame(t,calm,rate);
+      if(vis.end)S2.frame(t,calm,rate);
+    }
     if(!still()){
       const k=1-Math.exp(-calm*.0075);
       if(vis.hero){
-        next-=calm;if(next<=0){next=2800+Math.random()*2600;if(!hero.classList.contains('lit')||Math.random()<.62)toWindow();else S1.strike(S1.W*(Math.random()<.5?.02+Math.random()*.16:.82+Math.random()*.16),S1.H*(.35+Math.random()*.25),{land:false,power:.7})}
-        S1.frame(t,calm);
         const to=clamp(scrollY/(innerHeight*.62));rise+=(to-rise)*k;tilt.x+=(tilt.tx-tilt.x)*k*.7;tilt.y+=(tilt.ty-tilt.y)*k*.7;
         head.style.transform=`translate3d(0,${Math.min(scrollY,innerHeight)*.24}px,0)`;head.style.opacity=clamp(1.15-scrollY/(innerHeight*.62));
         pcs.forEach((p,i)=>{const s=i?-1:1;p.style.transform=`translate3d(${tilt.x*(i?-34:46)+s*rise*16}px,${Math.sin(t/1300+i*2)*9+tilt.y*-26}px,${70+i*34}px)`});
         win.style.transform=`rotateX(${(1-rise)*24-tilt.y*3}deg) rotateY(${tilt.x*5}deg) scale(${.93+rise*.07})`;
       }
-      if(vis.end){next-=calm;if(next<=0){next=3400+Math.random()*3000;S2.strike(S2.W*(Math.random()<.5?.05+Math.random()*.18:.77+Math.random()*.18),S2.H*(.6+Math.random()*.25),{land:false})}S2.frame(t,calm)}
       zapFrame(calm/1000);burst.frame(calm/1000);flow.frame(t,calm);slide(calm);
       if(vis.try){sm.x+=(sm.tx-sm.x)*k*.6;sm.y+=(sm.ty-sm.y)*k*.6;scene.style.setProperty('--mx',(-sm.x*2).toFixed(3));scene.style.setProperty('--my',(-sm.y*2).toFixed(3))}
       stepsAll.forEach(s=>{if(!s.on)return;const r=s.el.getBoundingClientRect(),to=clamp((innerHeight*.82-r.top)/(innerHeight*.42+(s.el.offsetWidth<700?r.height*.6:0)));s.p+=(to-s.p)*k*.8;s.el.style.setProperty('--p',s.p.toFixed(4));s.li.forEach((l,i)=>l.classList.toggle('lit',s.p>=i/(s.li.length-1)-.02))});
     }
   }
-  if(!document.hidden&&!still())raf=requestAnimationFrame(loop);
+  if(!document.hidden&&runs())raf=requestAnimationFrame(loop);
 };
-const kick=()=>{if(!raf&&!document.hidden&&!still()){fresh=true;last=performance.now();raf=requestAnimationFrame(loop)}};
+const kick=()=>{if(!raf&&!document.hidden&&runs()){fresh=true;last=performance.now();raf=requestAnimationFrame(loop)}};
 document.addEventListener('visibilitychange',kick);
 
 /* ---------- Coming into view ---------- */
 $$('.cells').forEach(c=>{for(let n=0;n<24;n++){const i=document.createElement('i');i.style.setProperty('--n',n);c.append(i)}});
 const seenBy=(els,fn,opt)=>{const io=new IntersectionObserver(es=>es.forEach(e=>fn(e,io)),opt);els.forEach(e=>io.observe(e))};
-seenBy($$('.rv,.say'),(e,io)=>{if(e.isIntersecting||e.boundingClientRect.top<0){const el=e.target;el.classList.add('in');io.unobserve(el);if(el.matches('.say'))setTimeout(()=>el.classList.add('done'),1500);if(el.matches('.safe li'))guard()}},{rootMargin:'0px 0px -9% 0px'});
+seenBy($$('.rv,.say').filter(x=>!x.matches('.hero .say')),(e,io)=>{if(e.isIntersecting||e.boundingClientRect.top<0){const el=e.target;el.classList.add('in');io.unobserve(el);if(el.matches('.say'))setTimeout(()=>el.classList.add('done'),1500);if(el.matches('.safe li'))guard()}},{rootMargin:'0px 0px -9% 0px'});
 let shown=false;seenBy([scene],e=>{if(!e.isIntersecting||shown||still())return;shown=true;setTimeout(()=>{if(!touched&&!still())flip(tws[0],true)},1100)},{threshold:.7});
 seenBy($$('[data-charge]'),e=>{if(e.isIntersecting)e.target.classList.add('charged');else if(e.boundingClientRect.top>0)e.target.classList.remove('charged')},{threshold:.55});
 seenBy($$('.beam-host'),e=>e.target.classList.toggle('live',e.isIntersecting));
 seenBy(stepsAll.map(s=>s.el),e=>{stepsAll.find(s=>s.el===e.target).on=e.isIntersecting});
-seenBy([hero,end,$('#try'),$('.marq')],e=>{const k=e.target===hero?'hero':e.target===end?'end':e.target.id==='try'?'try':'marq';vis[k]=e.isIntersecting;if(k==='hero'&&e.isIntersecting&&!hero.classList.contains('lit'))next=Math.min(next,500);if(e.isIntersecting)kick()});
+seenBy([hero,end,$('#try'),$('.marq')],e=>{const k=e.target===hero?'hero':e.target===end?'end':e.target.id==='try'?'try':'marq';vis[k]=e.isIntersecting;if(e.isIntersecting)kick()});
 document.addEventListener('focusin',e=>e.target.closest('.rv')?.classList.add('in'));
+
+seenBy([spotAt],e=>{S2.gather(e.isIntersecting)},{threshold:.35});
+seenBy([pro],e=>{vis.pro=e.isIntersecting;R2.power(e.isIntersecting?.85:0);if(e.isIntersecting)kick()});
+/* The first moments: the lights draw the logo, then let go as the words snap in */
+const light=()=>{if(hero.classList.contains('lit'))return;hero.classList.add('lit');const h=$('.hero .say');h.classList.add('in');setTimeout(()=>h.classList.add('done'),1900);R1.power(.95)};
 
 /* The mark under the menu slides to the part you're reading */
 const links=$$('.links a'),ink=$('#ink'),mine=a=>{links.forEach(l=>l===a?l.setAttribute('aria-current','true'):l.removeAttribute('aria-current'));if(!a){ink.style.opacity=0;return}ink.style.opacity=1;ink.style.transform=`translateX(${a.offsetLeft+12}px) scaleX(${(a.offsetWidth-24)/100})`};
@@ -1025,18 +1153,19 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&burger.getAttribute
 
 /* Animations on or off, remembered for next time */
 const motion=$$('.motion'),PLAY='M2 1l9 5-9 5z',STOP='M2 1h3v10H2zM7 1h3v10H7z';
-const label=()=>motion.forEach((b,i)=>{$('path',b).setAttribute('d',still()?PLAY:STOP);$('span',b).textContent=still()?(i?'Play animations':'Play the storm'):'Pause animations'});
-const settleStill=()=>{win.style.transform=head.style.transform=head.style.opacity='';rows.forEach(r=>r.el.style.transform='');$$('.card,.plan').forEach(c=>c.style.transform='');stepsAll.forEach(s=>s.el.style.removeProperty('--p'));holdStorms()};
+const label=()=>motion.forEach((b,i)=>{$('path',b).setAttribute('d',still()?PLAY:STOP);$('span',b).textContent=still()?'Play animations':'Pause animations'});
+const settleStill=()=>{win.style.transform=head.style.transform=head.style.opacity='';rows.forEach(r=>r.el.style.transform='');$$('.card,.plan').forEach(c=>c.style.transform='');stepsAll.forEach(s=>s.el.style.removeProperty('--p'));holdStill()};
 motion.forEach(b=>b.onclick=()=>{
-  const y=b.getBoundingClientRect().top,off=root.classList.toggle('still');try{localStorage.setItem('motion',off?'off':'on')}catch(e){}
+  const y=b.getBoundingClientRect().top,off=root.classList.toggle('still');root.classList.remove('gentle');try{localStorage.setItem('motion',off?'off':'on')}catch(e){}
   layTour();label();flow.build();
-  if(off)settleStill();else{hero.classList.remove('lit');next=250;kick()}
+  if(off)settleStill();else{quality=quality||.5;kick();const r=b.getBoundingClientRect(),a=hero.getBoundingClientRect();S1.ring(r.left-a.left+r.width/2,r.top-a.top+r.height/2)}
   scrollBy({top:b.getBoundingClientRect().top-y,behavior:'instant'});onScroll();
 });
 
-const fit=()=>{S1.size();S2.size();if(still())holdStorms();flow.build();rows.forEach(r=>r.w=0);show(cur);onScroll()};
+const fit=()=>{[S1,S2,R1,R2].forEach(x=>x.size());if(!runs()||!quality)holdStill();flow.build();rows.forEach(r=>r.w=0);show(cur);onScroll()};
 let rs=0;new ResizeObserver(()=>{clearTimeout(rs);rs=setTimeout(fit,80)}).observe(document.body);
-fit();label();kick();setTimeout(()=>hero.classList.add('lit'),4000);
+fit();label();kick();
+if(still()||!S1.ok||scrollY>innerHeight*.5)light();else{S1.open();setTimeout(light,1150)}
 document.fonts?.ready.then(fit);addEventListener('load',fit);
 root.dataset.ready='1';
 }
