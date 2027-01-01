@@ -132,6 +132,7 @@ html:not(.js) .bar{position:static}
 .gl:not(.still) .hero:not(.lit) .rv{opacity:0;transform:translateY(30px)}
 .still.opening .hero .wrap,.still.opening .hero .rig{opacity:0}
 .still .hero .wrap,.still .hero .rig{transition:opacity .6s!important}
+.gl:not(.still) .hero:not(.lit) .rig{transform:translateY(190px) scale(.8)}
 .hero .say .w{overflow:visible}
 .hero .say .w>span{transform:none}
 /* A dark patch behind the words, so they stay easy to read over the lights */
@@ -143,7 +144,7 @@ html:not(.js) .bar{position:static}
 .hero .l{display:inline-block}
 .js:not(.still) .hero .l{opacity:0}
 .js:not(.still) .hero .in .l{animation:snap .85s calc(var(--n)*16ms) cubic-bezier(.2,1.1,.3,1) both}
-@keyframes snap{0%{opacity:0;transform:translate(var(--fx),var(--fy)) rotate(var(--fr)) scale(1.9);color:#5cc8ff}45%{opacity:1}70%{color:#a9e2ff;text-shadow:0 0 30px rgba(60,150,255,.9)}100%{opacity:1;transform:none}}
+@keyframes snap{0%{opacity:0;transform:translate(var(--fx),var(--fy)) rotate(var(--fr)) scale(.15);color:#5cc8ff}30%{opacity:1}70%{color:#a9e2ff;text-shadow:0 0 30px rgba(60,150,255,.9)}100%{opacity:1;transform:none}}
 #spot{display:none;height:clamp(150px,24vh,240px);margin:0 auto clamp(18px,3vw,36px)}
 .gl #spot{display:block}
 .hero .wrap{position:relative;text-align:center}
@@ -754,7 +755,7 @@ const QUAD='attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=ve
 /* Soft light behind the threads. Drawn small, then stretched. Stored as a square root so dark blues stay smooth. */
 const SKY=`precision highp float;
 #define OCT 5
-varying vec2 u;uniform vec2 R,E;uniform float T,L,Z;uniform vec3 M,O;
+varying vec2 u;uniform vec2 R,E;uniform float T,L,Z,U;uniform vec3 M,O,J;
 ${NOISE}
 void main(){vec2 p=vec2(u.x,1.-u.y)*R;float s=abs(p.x-R.x*.5)/(R.x*.5);
 float y=E.y-L*pow(s,1.55);float d=(p.y-y)/(R.y*.34);vec2 q=p/620.;
@@ -765,7 +766,8 @@ float r=1.-abs(2.*b(q*vec2(1.1,2.8)+w*2.9+vec2(T*.03,-T*.05))-1.);
 c+=vec3(.05,.21,.78)*pow(r,11.)*g*.5;
 c+=vec3(.02,.09,.33)*exp(-pow((p.y-E.y)/120.,2.))*exp(-s*s*3.4)*.8;
 float m=length(p-M.xy);c+=vec3(.02,.075,.24)*exp(-m*m/52000.)*M.z*(.5+f);
-float o=length(p-O.xy)/(O.z*62.);c+=vec3(.02,.09,.32)*exp(-o*o*1.1)*Z;
+float o=length(p-O.xy)/(O.z*62.);c=c*U+vec3(.02,.09,.32)*exp(-o*o*1.1)*Z;
+if(J.z>.001){vec2 v=(p-O.xy)/(O.z*50.);float l=length(v)+.001;c+=vec3(.16,.42,1.)*pow(n(v/l*6.+T*.25),5.)*exp(-l*.75)*J.z*.8;}
 gl_FragColor=vec4(sqrt(max(c,0.)),1.);}`;
 const SHOW=`precision highp float;varying vec2 u;uniform sampler2D X;uniform float T;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -789,7 +791,7 @@ float o=smoothstep(.03,.2,x)*(.35+.65*smoothstep(.7,1.35,p.z));
 C=vec4(mix(vec3(.09,.32,1.),vec3(.62,.88,1.),clamp(hot+e*.7,0.,1.)),(.15+.95*hot+e*.5)*o*U);}`;
 const LINE='precision mediump float;varying vec4 C;void main(){gl_FragColor=vec4(C.rgb*C.a,1.);}';
 const LIGHT=`${SHAPE}
-attribute vec4 a,b;uniform vec3 O;uniform vec4 G;uniform float Ga,A,B,H;varying vec4 C;
+attribute vec4 a,b;uniform vec3 O,I,J;uniform float V;uniform vec4 G;uniform float Ga,A,B,H;varying vec4 C;
 vec2 per(float u,vec2 h){float d=u*4.*(h.x+h.y);if(d<2.*h.x)return vec2(d-h.x,-h.y);d-=2.*h.x;if(d<2.*h.y)return vec2(h.x,d-h.y);d-=2.*h.y;if(d<2.*h.x)return vec2(h.x-d,h.y);return vec2(-h.x,h.y-(d-2.*h.x));}
 void main(){
 float k=floor(a.w*3.),f=fract(a.x+T*(.022+.04*a.z)),s=(a.y<.5?-1.:1.)*(1.-f)*1.04,v=(floor(fract(a.y*2.)*22.)+.5)/11.-1.,x=abs(s);
@@ -797,15 +799,20 @@ vec3 w=see(rib(k,s,v+(b.w-.5)*.03));
 float tw=pow(.5+.5*sin(T*(1.+3.*b.w)+a.x*90.),4.),big=step(.985,fract(a.w*37.));
 float size=(1.5+2.3*a.z*a.z)*w.z*(1.+tw*.7)+big*13.*w.z,al=smoothstep(.02,.16,x)*smoothstep(1.04,.92,x)*(.3+.5*tw+.35*a.z)*(1.-big*.86)*U;
 vec3 col=mix(mix(vec3(.1,.36,1.),vec3(.5,.83,1.),a.z),vec3(.93,.98,1.),tw*.6);vec2 p=w.xy;
-float ro=.44*sin(T*.7),zz=(fract(a.w*91.)-.5)*15.*O.z;vec2 g=(b.xy-vec2(42.6,50.))*O.z;
+float ro=.44*sin(T*.7)+I.x,zz=(fract(a.w*91.)-.5)*15.*O.z;vec2 g=(b.xy-vec2(42.6,50.))*O.z;
 vec3 l=see(vec3(O.x+g.x*cos(ro)+zz*sin(ro),O.y+g.y,-g.x*sin(ro)+zz*cos(ro)));l.xy+=vec2(sin(T*2.+a.x*40.),cos(T*1.7+a.y*40.))*O.z*.32;
 float q=b.w>H?1.:smoothstep(a.z*.45,a.z*.45+.55,B),e=q*q*(3.-2.*q);
 float c=smoothstep(a.w*.45,a.w*.45+.55,A),r=1.-c*c*(3.-2.*c),an=a.x*6.283+r*2.6;
 l.xy+=vec2(cos(an),sin(an)*.75)*r*R.x*(.18+.42*a.z);
+float dv=max(I.z,0.),hit=exp(-pow((b.y-I.y)/8.,2.)),tu=0.;vec2 out2=(l.xy-O.xy)*(1.+min(I.z,0.)+dv*dv*(1.8+8.*a.z*a.z));
+l.xy=O.xy+mat2(cos(tu),sin(tu),-sin(tu),cos(tu))*out2+normalize(out2+.01)*hit*3.*O.z*a.z;
 float n=a.y*6.283;p=mix(l.xy,p,e)+vec2(cos(n),sin(n))*sin(3.1416*q)*(50.+230.*fract(a.w*7.))*step(b.w,H);
+float h3=1.,orb=step(fract(a.x*23.7),.3)*J.z,tail=0.;
+if(orb>.001){float id=floor(a.y*110.),h1=fract(sin(id*12.99)*4375.85),h2=fract(sin(id*7.23)*2741.3),hh=fract(h1+V*(.45+.4*h2))-a.w*(.02+.13*J.z);
+tail=(1.-a.w*.85)*smoothstep(.02,.25,hh)*(.6+.4*h2);h3=max(hh,0.);float oa=id*2.39996,rr=O.z*16.+pow(max(hh,0.),2.)*length(R)*.62;p=mix(p,mix(O.xy+vec2(cos(oa),sin(oa))*rr,p,dv),orb*(1.-e));}
 vec3 lc=mix(vec3(.9,.96,1.),mix(vec3(.24,.8,1.),vec3(.1,.34,1.),b.y/100.),b.z);
-col=mix(mix(lc,vec3(1.),tw*.5),col,e);size=mix((1.5+1.3*a.z+tw*1.6)*clamp(O.z*.36,.8,1.4),size,e);al=mix((.42+.5*tw)*(1.-r)*(1.-r),al,e);
-float z=lean(p);al*=1.+z*1.3;size*=1.+z*.35;
+col=mix(mix(lc,vec3(1.),clamp(tw*.5+hit*.6,0.,1.)),col,e);size=mix((1.5+1.3*a.z+tw*1.6)*clamp(O.z*.36,.8,1.4)*(1.+hit*.35+dv*(.5+2.2*a.z)),size,e);al=mix((.42+.5*tw)*(1.-r)*(1.-r)*(.45+.55*abs(cos(ro)))*(1.-.5*dv),al,e);
+if(orb>.001){float oo=orb*(1.-e)*(1.-dv);col=mix(col,mix(vec3(.15,.5,1.),vec3(.85,.97,1.),tail),oo);al=mix(al,tail,oo);size=mix(size,1.6+4.2*tail*(.4+.6*h3),oo);}float z=lean(p);al*=1.+z*1.3;size*=1.+z*.35;
 if(fract(a.x*57.)<.05){float m=Ga*Ga*(3.-2.*Ga);p=mix(p,G.xy+per(fract(a.y+T*.3),G.zw+4.+9.*a.z),m);al=mix(al,.5+.5*tw,m);col=mix(col,vec3(.72,.92,1.),m);size=mix(size,2.4+2.*a.z,m);}
 gl_Position=put(p);gl_PointSize=max(size*D,1.);C=vec4(col,al);}`;
 const DOT='precision mediump float;varying vec4 C;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(C.rgb*C.a*exp(-d*d*3.6)*(1.-smoothstep(.8,1.,d)),1.);}';
@@ -834,6 +841,7 @@ const makeField=(host,{logo,well,share})=>{
   const cv=$('.field',host),phone=innerWidth<760,COUNT=phone?9000:22000,THREADS=22,SEG=phone?80:130;
   let W=0,H=0,D=1,k=null,sky,see,line,dot,quad,pts,net,fbo,tex,fw=2,fh=2,even=0,lines=0;
   let m={x:0,y:0,tx:0,ty:0,a:0,ta:0},s={x:0,y:0,r:0,a:0},go={r:[0,0,1,1],a:0,ta:0},fade=0,clock=8+Math.random()*30,run=0,form=0,want=0,apart=0,pull=0,intro=false,spot=[0,0,1],at=[0,0],drawn=-1;
+  const REST={I:[0,-60,0],J:[0,0,0],V:0},soft=(v,a,b)=>{const x=clamp((v-a)/(b-a));return x*x*(3-2*x)};let fx=REST,burst=false;
   const build=()=>{
     k=open3d(cv,{alpha:false});if(!k)return;const{gl}=k;
     sky=k.program(QUAD,SKY);see=k.program(QUAD,SHOW);line=k.program(THREAD,LINE);dot=k.program(LIGHT,DOT);if(!sky||!see||!line||!dot){k=null;return}
@@ -860,8 +868,8 @@ const makeField=(host,{logo,well,share})=>{
     ring(x,y,power=1){s={x,y,r:0,a:power}},
     toButton(r){if(r)go.r=r;go.ta=r?1:0},
     /* Every visit: draw the logo, then let it go. The calm way only fades, so nothing flies about. */
-    open(calm){intro=calm?'calm':'full';run=0;form=0;fade=0},
-    get words(){return!intro||run>=(intro==='calm'?1.75:1.15)},get busy(){return!!intro},
+    open(calm){intro=calm?'calm':'full';run=0;form=0;fade=0;burst=false},
+    get words(){return!intro||run>=(intro==='calm'?1.75:2.05)},skip(){if(intro==='full'&&run<1.8)run=1.8},get spot(){return spot},get busy(){return!!intro},
     gather(on){want=on?1:0},
     scatter(){pull=.34},
     frame(t,dt,rate=1){
@@ -870,16 +878,23 @@ const makeField=(host,{logo,well,share})=>{
       s.r+=d*760;s.a*=Math.exp(-d*1.9);
       let A=1,B=1;
       if(share<1){form=clamp(form+d*(want?.62:-.9));pull=Math.max(0,pull-d);apart+=((pull>0?.72:0)-apart)*(1-Math.exp(-d*(pull>0?9:2.2)));A=rate<1?want?1:form:form;B=apart;fade=clamp(fade+d*1.2)}
-      else if(intro==='calm'){run+=d;B=fade=run<1.75?0:1;cv.style.opacity=run<1.75?Math.min(clamp(run/.4),clamp((1.75-run)/.4)):(innerWidth<=760?.6:1)*clamp((run-1.75)/.7);if(run>2.45){intro=false;cv.style.opacity=''}}
-      else if(intro){run+=d;A=clamp(run/.95);B=clamp((run-1.1)/1.5);fade=clamp((run-1.15)/1.1);if(run>2.7)intro=false}
+      else if(intro==='calm'){run+=d;B=fade=run<1.75?0:1;fx=run<1.75?{I:[0,clamp((run-.35)/1)*150-25,0],J:REST.J,V:0}:REST;cv.style.opacity=run<1.75?Math.min(clamp(run/.4),clamp((1.75-run)/.4)):(innerWidth<=760?.6:1)*clamp((run-1.75)/.7);if(run>2.45){intro=false;cv.style.opacity=''}}
+      /* The lights gather into the logo, it spins while energy runs through it, pulls in, then opens and you fly through */
+      else if(intro){
+        run+=d;even=0;A=clamp(run/.85);B=clamp((run-2.05)/1.4);fade=clamp((run-2.15)/1.1);
+        const go=clamp((run-1.85)/1.15);if(run>1.85&&!burst){burst=true;s={x:spot[0],y:spot[1],r:0,a:.7}}
+        fx={I:[6.2832*soft(run,.95,1.85),run<1.85?clamp((run-.85)/.85)*150-25:-60,run<1.85?-.16*soft(run,1.55,1.85):go*(2-go)],
+          J:[go*(2-go)*Math.hypot(W,H)*.85,run<1.85?0:(1-go)*(1-go)*clamp((run-1.85)/.1),soft(run,.5,1.4)*(1-soft(run,1.9,2.5))],V:run*run*.95};
+        if(run>3.5){intro=false;fx=REST}
+      }
       else fade=clamp(fade+d*.9);
       draw(A,B,share<1?A*(1-B)*fade:intro?A*(1-B):0);
     },
     /* One picture, for when animations are paused */
-    hold(){if(!k||!W)return;intro=false;cv.style.opacity='';fade=1;form=1;clock=17.2;m.a=s.a=go.a=0;even=0;draw(1,share<1?0:1,share<1?1:0)}
+    hold(){if(!k||!W)return;intro=false;fx=REST;cv.style.opacity='';fade=1;form=1;clock=17.2;m.a=s.a=go.a=0;even=0;draw(1,share<1?0:1,share<1?1:0)}
   };
   const draw=(A,B,Z)=>{
-    const{gl}=k,set={R:[W,H],E:at,D,T:clock,L:at[1]*.66,U:fade,M:[m.x,m.y,m.a],S:[s.x,s.y,s.r],Sa:s.a,O:spot,G:go.r,Ga:go.a,A,B,H:share,Z};
+    const{gl}=k,set={R:[W,H],E:at,D,T:clock,L:at[1]*.66,U:fade,M:[m.x,m.y,m.a],S:[s.x,s.y,s.r],Sa:s.a,O:spot,G:go.r,Ga:go.a,A,B,H:share,Z,...fx};
     gl.disable(gl.BLEND);
     if(!(even++&1)){gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,fw,fh);sky.use(set);k.feed(sky,quad,2,[['p',2,0]]);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
     gl.viewport(0,0,cv.width,cv.height);see.use({T:clock});gl.bindTexture(gl.TEXTURE_2D,tex);k.feed(see,quad,2,[['p',2,0]]);gl.drawArrays(gl.TRIANGLES,0,3);
@@ -1105,7 +1120,7 @@ let due=false;addEventListener('scroll',()=>{if(!due){due=true;requestAnimationF
 /* ---------- One clock for everything. It stops when there's nothing to draw. ---------- */
 const vis={hero:true,end:false,try:false,marq:false,pro:false},head=$('.hero .wrap'),pcs=$$('.pc');let raf=0,last=0,fresh=true,slow=0,seen=0;
 /* If the page can't keep up, draw fewer lights. If that isn't enough, leave a picture. */
-const pace=dt=>{if(quality===0||dt>200)return;slow+=dt;if(++seen<80)return;const avg=slow/seen;slow=seen=0;if(avg>26&&quality===1){quality=.5;[S1,S2,R1,R2].forEach(x=>x.size())}else if(avg>40){quality=0;holdStill()}};
+const pace=dt=>{if(quality===0||dt>200)return;slow+=dt;if(++seen<80)return;const avg=slow/seen;slow=seen=0;if(opening&&avg<36)return;if(avg>26&&quality===1){quality=.5;[S1,S2,R1,R2].forEach(x=>x.size())}else if(avg>40){quality=0;holdStill()}};
 const loop=t=>{
   raf=0;const dt=t-last;last=t;const calm=Math.min(dt,50);
   if(fresh)fresh=false;else{
@@ -1149,7 +1164,10 @@ document.addEventListener('focusin',e=>e.target.closest('.rv')?.classList.add('i
 seenBy([spotAt],e=>{S2.gather(e.isIntersecting)},{threshold:.35});
 seenBy([pro],e=>{vis.pro=e.isIntersecting;R2.power(e.isIntersecting?.85:0);if(e.isIntersecting)kick()});
 /* The first moments: the lights draw the logo, then let go as the words snap in */
-const light=()=>{if(hero.classList.contains('lit'))return;hero.classList.add('lit');const h=$('.hero .say');h.classList.add('in');setTimeout(()=>h.classList.add('done'),1900);R1.power(.95)};
+const light=()=>{if(hero.classList.contains('lit'))return;hero.classList.add('lit');const h=$('.hero .say');
+  /* Each letter starts where the logo is */
+  if(!still()&&S1.spot[2]>1){const o=hero.getBoundingClientRect();$$('.l',h).map(l=>[l,l.getBoundingClientRect()]).forEach(([l,r])=>{l.style.setProperty('--fx',(S1.spot[0]+o.left-r.left-r.width/2+(Math.random()-.5)*60).toFixed()+'px');l.style.setProperty('--fy',(S1.spot[1]+o.top-r.top-r.height/2+(Math.random()-.5)*60).toFixed()+'px')})}
+  h.classList.add('in');setTimeout(()=>h.classList.add('done'),1900);R1.power(.95)};
 /* It follows the drawing itself, not a clock, so a tab opened in the background still shows the logo when you get to it */
 const shut=()=>{if(!opening)return;opening=false;reveal();if(!runs())holdStill()};
 const reveal=()=>{
@@ -1157,7 +1175,7 @@ const reveal=()=>{
   const to=root.dataset.to,free=()=>setTimeout(()=>{history.scrollRestoration='auto'});document.readyState==='complete'?free():addEventListener('load',free);try{if(!to)return;delete root.dataset.to;history.replaceState(history.state,'',to);if(scrollY<60)document.getElementById(decodeURIComponent(to.slice(1)))?.scrollIntoView()}catch(e){}
 };
 /* After a refresh the browser jumps back to where you were. Stay at the top for the logo, unless you scroll yourself. */
-let moved=false;['wheel','touchmove','keydown','pointerdown'].forEach(n=>addEventListener(n,()=>{moved=true},{passive:true,once:true}));
+let moved=false;['wheel','touchmove','keydown','pointerdown'].forEach(n=>addEventListener(n,()=>{moved=true;S1.skip()},{passive:true,once:true}));
 const watch=()=>{if(!moved&&scrollY>0&&root.classList.contains('opening'))scrollTo({top:0,behavior:'instant'});const away=moved&&!vis.hero;if(S1.words||away)reveal();if(!S1.busy||away)shut()};
 
 /* The mark under the menu slides to the part you're reading */
@@ -1188,7 +1206,7 @@ const fit=()=>{[S1,S2,R1,R2].forEach(x=>x.size());if(!runs()||!quality)holdStill
 let rs=0;new ResizeObserver(()=>{clearTimeout(rs);rs=setTimeout(fit,80)}).observe(document.body);
 opening=S1.ok&&root.classList.contains('opening');
 fit();label();kick();
-if(opening){S1.open(still());let left=16;const wait=setInterval(()=>{if(!opening)clearInterval(wait);else if(!document.hidden&&--left<0)shut()},250)}else{reveal();light()}
+if(opening){S1.open(still());let left=20;const wait=setInterval(()=>{if(!opening)clearInterval(wait);else if(!document.hidden&&--left<0)shut()},250)}else{reveal();light()}
 document.fonts?.ready.then(fit);addEventListener('load',fit);
 root.dataset.ready='1';
 }
