@@ -26,8 +26,13 @@
   let pick=null;try{pick=localStorage.getItem('motion')}catch(e){}
   if(pick?pick==='off':matchMedia('(prefers-reduced-motion:reduce)').matches)d.classList.add('still');
   if(!pick&&d.classList.contains('still'))d.classList.add('gentle');
+  /* Every visit opens at the top with the logo. A link to one part of the page goes there straight after. Going back keeps your place. */
+  if(performance.getEntriesByType('navigation')[0]?.type!=='back_forward'){
+    d.classList.add('opening');
+    try{history.scrollRestoration='manual';if(location.hash.length>1){d.dataset.to=location.hash;history.replaceState(history.state,'',location.pathname+location.search)}}catch(e){}
+  }
   /* If the big script at the bottom didn't finish, go back to the plain page, so nothing stays hidden */
-  addEventListener('DOMContentLoaded',()=>{if(d.dataset.ready)return;d.classList.remove('js','gl');d.classList.add('still');document.getElementById('app')?.classList.remove('pin')});
+  addEventListener('DOMContentLoaded',()=>{if(d.dataset.ready)return;d.classList.remove('js','gl','opening');d.classList.add('still');if(d.dataset.to)location.replace(d.dataset.to);document.getElementById('app')?.classList.remove('pin')});
 }
 </script>
 <style>
@@ -120,16 +125,20 @@ html:not(.js) .bar{position:static}
 /* First screen: the current */
 .hero{position:relative;overflow:clip;padding:clamp(128px,17vh,176px) 0 clamp(60px,9vw,120px);background:radial-gradient(90% 60% at 50% 0,#040a18,transparent)}
 .field{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}
-.hero .field{height:min(100%,1080px)}
+.hero .field{height:min(100%,1080px);transition:opacity .9s}
+.opening .hero .field{opacity:1}
 .rimfx{position:absolute;left:-48px;top:-48px;width:calc(100% + 96px);height:calc(100% + 96px);pointer-events:none;z-index:1}
 /* Until the logo has been drawn, the words wait. Without WebGL there's nothing to wait for. */
 .gl:not(.still) .hero:not(.lit) .rv{opacity:0;transform:translateY(30px)}
+.still.opening .hero .wrap,.still.opening .hero .rig{opacity:0}
+.still .hero .wrap,.still .hero .rig{transition:opacity .6s!important}
 .hero .say .w{overflow:visible}
 .hero .say .w>span{transform:none}
 /* A dark patch behind the words, so they stay easy to read over the lights */
 .hero .wrap,.end .wrap{isolation:isolate}
 .hero .wrap::before,.end .wrap::before{content:"";position:absolute;z-index:-1;inset:-6% 8%;pointer-events:none;background:radial-gradient(closest-side,rgba(0,0,0,.78),rgba(0,0,0,.5) 60%,transparent)}
 @media(max-width:760px){.field{opacity:.6}}@media(max-width:1100px){.hero .wrap::before,.end .wrap::before{inset:-4% -4%;background:linear-gradient(transparent,rgba(0,0,0,.62) 18%,rgba(0,0,0,.62) 86%,transparent)}.end .wrap::before{top:clamp(150px,24vh,240px)}.hero .by,.hero .quiet{color:var(--soft)}}
+.hero .wrap::before{transition:opacity .7s}.opening .hero .wrap::before{opacity:0}
 .js .hero h1{text-shadow:none}
 .hero .l{display:inline-block}
 .js:not(.still) .hero .l{opacity:0}
@@ -690,7 +699,8 @@ html:not(.js) .motion{display:none}
 <script>
 {
 const root=document.documentElement,$=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
-const still=()=>root.classList.contains('still'),gentle=()=>root.classList.contains('gentle'),runs=()=>!still()||gentle(),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+let opening=false;
+const still=()=>root.classList.contains('still'),gentle=()=>root.classList.contains('gentle'),runs=()=>opening||!still()||gentle(),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const mouse=matchMedia('(hover:hover) and (pointer:fine)');
 
 /* ---------- The app tour. First, so a fault further down can never leave a page hidden ---------- */
@@ -849,8 +859,9 @@ const makeField=(host,{logo,well,share})=>{
     /* A ring that spreads from where you press */
     ring(x,y,power=1){s={x,y,r:0,a:power}},
     toButton(r){if(r)go.r=r;go.ta=r?1:0},
-    /* First visit: draw the logo, then let it go */
-    open(){intro=true;run=0;form=0;fade=0},
+    /* Every visit: draw the logo, then let it go. The calm way only fades, so nothing flies about. */
+    open(calm){intro=calm?'calm':'full';run=0;form=0;fade=0},
+    get words(){return!intro||run>=(intro==='calm'?1.75:1.15)},get busy(){return!!intro},
     gather(on){want=on?1:0},
     scatter(){pull=.34},
     frame(t,dt,rate=1){
@@ -859,12 +870,13 @@ const makeField=(host,{logo,well,share})=>{
       s.r+=d*760;s.a*=Math.exp(-d*1.9);
       let A=1,B=1;
       if(share<1){form=clamp(form+d*(want?.62:-.9));pull=Math.max(0,pull-d);apart+=((pull>0?.72:0)-apart)*(1-Math.exp(-d*(pull>0?9:2.2)));A=rate<1?want?1:form:form;B=apart;fade=clamp(fade+d*1.2)}
+      else if(intro==='calm'){run+=d;B=fade=run<1.75?0:1;cv.style.opacity=run<1.75?Math.min(clamp(run/.4),clamp((1.75-run)/.4)):(innerWidth<=760?.6:1)*clamp((run-1.75)/.7);if(run>2.45){intro=false;cv.style.opacity=''}}
       else if(intro){run+=d;A=clamp(run/.95);B=clamp((run-1.1)/1.5);fade=clamp((run-1.15)/1.1);if(run>2.7)intro=false}
       else fade=clamp(fade+d*.9);
       draw(A,B,share<1?A*(1-B)*fade:intro?A*(1-B):0);
     },
     /* One picture, for when animations are paused */
-    hold(){if(!k||!W)return;intro=false;fade=1;form=1;clock=17.2;m.a=s.a=go.a=0;even=0;draw(1,share<1?0:1,share<1?1:0)}
+    hold(){if(!k||!W)return;intro=false;cv.style.opacity='';fade=1;form=1;clock=17.2;m.a=s.a=go.a=0;even=0;draw(1,share<1?0:1,share<1?1:0)}
   };
   const draw=(A,B,Z)=>{
     const{gl}=k,set={R:[W,H],E:at,D,T:clock,L:at[1]*.66,U:fade,M:[m.x,m.y,m.a],S:[s.x,s.y,s.r],Sa:s.a,O:spot,G:go.r,Ga:go.a,A,B,H:share,Z};
@@ -1104,6 +1116,7 @@ const loop=t=>{
       if(vis.pro)R2.frame(t,calm,rate);
       if(vis.end)S2.frame(t,calm,rate);
     }
+    if(opening)watch();
     if(!still()){
       const k=1-Math.exp(-calm*.0075);
       if(vis.hero){
@@ -1137,6 +1150,15 @@ seenBy([spotAt],e=>{S2.gather(e.isIntersecting)},{threshold:.35});
 seenBy([pro],e=>{vis.pro=e.isIntersecting;R2.power(e.isIntersecting?.85:0);if(e.isIntersecting)kick()});
 /* The first moments: the lights draw the logo, then let go as the words snap in */
 const light=()=>{if(hero.classList.contains('lit'))return;hero.classList.add('lit');const h=$('.hero .say');h.classList.add('in');setTimeout(()=>h.classList.add('done'),1900);R1.power(.95)};
+/* It follows the drawing itself, not a clock, so a tab opened in the background still shows the logo when you get to it */
+const shut=()=>{if(!opening)return;opening=false;reveal();if(!runs())holdStill()};
+const reveal=()=>{
+  if(!root.classList.contains('opening'))return;root.classList.remove('opening');light();
+  const to=root.dataset.to,free=()=>setTimeout(()=>{history.scrollRestoration='auto'});document.readyState==='complete'?free():addEventListener('load',free);try{if(!to)return;delete root.dataset.to;history.replaceState(history.state,'',to);if(scrollY<60)document.getElementById(decodeURIComponent(to.slice(1)))?.scrollIntoView()}catch(e){}
+};
+/* After a refresh the browser jumps back to where you were. Stay at the top for the logo, unless you scroll yourself. */
+let moved=false;['wheel','touchmove','keydown','pointerdown'].forEach(n=>addEventListener(n,()=>{moved=true},{passive:true,once:true}));
+const watch=()=>{if(!moved&&scrollY>0&&root.classList.contains('opening'))scrollTo({top:0,behavior:'instant'});const away=moved&&!vis.hero;if(S1.words||away)reveal();if(!S1.busy||away)shut()};
 
 /* The mark under the menu slides to the part you're reading */
 const links=$$('.links a'),ink=$('#ink'),mine=a=>{links.forEach(l=>l===a?l.setAttribute('aria-current','true'):l.removeAttribute('aria-current'));if(!a){ink.style.opacity=0;return}ink.style.opacity=1;ink.style.transform=`translateX(${a.offsetLeft+12}px) scaleX(${(a.offsetWidth-24)/100})`};
@@ -1164,8 +1186,9 @@ motion.forEach(b=>b.onclick=()=>{
 
 const fit=()=>{[S1,S2,R1,R2].forEach(x=>x.size());if(!runs()||!quality)holdStill();flow.build();rows.forEach(r=>r.w=0);show(cur);onScroll()};
 let rs=0;new ResizeObserver(()=>{clearTimeout(rs);rs=setTimeout(fit,80)}).observe(document.body);
+opening=S1.ok&&root.classList.contains('opening');
 fit();label();kick();
-if(still()||!S1.ok||scrollY>innerHeight*.5)light();else{S1.open();setTimeout(light,1150)}
+if(opening){S1.open(still());let left=16;const wait=setInterval(()=>{if(!opening)clearInterval(wait);else if(!document.hidden&&--left<0)shut()},250)}else{reveal();light()}
 document.fonts?.ready.then(fit);addEventListener('load',fit);
 root.dataset.ready='1';
 }
